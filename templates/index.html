@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Deforestation Tracker - Dashboard</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f5f5;
+            color: #333;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #2c5f2d 0%, #1a4d1a 100%);
+            color: white;
+            padding: 1rem 2rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .header h1 {
+            font-size: 1.8rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .header .subtitle {
+            font-size: 0.9rem;
+            opacity: 0.9;
+            margin-top: 0.3rem;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 1rem;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            border-left: 4px solid #2c5f2d;
+        }
+
+        .stat-card.critical {
+            border-left-color: #d32f2f;
+        }
+
+        .stat-card.high {
+            border-left-color: #f57c00;
+        }
+
+        .stat-card.medium {
+            border-left-color: #fbc02d;
+        }
+
+        .stat-card h3 {
+            color: #666;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-card .value {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #2c5f2d;
+        }
+
+        .stat-card.critical .value {
+            color: #d32f2f;
+        }
+
+        .stat-card .change {
+            font-size: 0.85rem;
+            color: #666;
+            margin-top: 0.5rem;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 350px;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .map-container {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .map-header {
+            padding: 1rem;
+            background: #f9f9f9;
+            border-bottom: 1px solid #e0e0e0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .map-header h2 {
+            font-size: 1.2rem;
+            color: #333;
+        }
+
+        .filter-controls {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .filter-btn {
+            padding: 0.5rem 1rem;
+            border: 1px solid #ddd;
+            background: white;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: all 0.3s;
+        }
+
+        .filter-btn:hover {
+            background: #2c5f2d;
+            color: white;
+            border-color: #2c5f2d;
+        }
+
+        .filter-btn.active {
+            background: #2c5f2d;
+            color: white;
+            border-color: #2c5f2d;
+        }
+
+        #map {
+            height: 600px;
+            width: 100%;
+        }
+
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .alerts-panel {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            padding: 1.5rem;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .alerts-panel h2 {
+            font-size: 1.2rem;
+            margin-bottom: 1rem;
+            color: #333;
+        }
+
+        .alert-item {
+            padding: 1rem;
+            border-left: 4px solid #d32f2f;
+            background: #fff5f5;
+            border-radius: 4px;
+            margin-bottom: 0.8rem;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .alert-item:hover {
+            transform: translateX(5px);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .alert-item.high {
+            border-left-color: #f57c00;
+            background: #fff8f0;
+        }
+
+        .alert-item.medium {
+            border-left-color: #fbc02d;
+            background: #fffef0;
+        }
+
+        .alert-item .severity {
+            font-size: 0.75rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            margin-bottom: 0.3rem;
+        }
+
+        .alert-item.critical .severity {
+            color: #d32f2f;
+        }
+
+        .alert-item.high .severity {
+            color: #f57c00;
+        }
+
+        .alert-item .area {
+            font-size: 0.95rem;
+            margin-bottom: 0.3rem;
+        }
+
+        .alert-item .location {
+            font-size: 0.85rem;
+            color: #666;
+        }
+
+        .quick-stats {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            padding: 1.5rem;
+        }
+
+        .quick-stats h2 {
+            font-size: 1.2rem;
+            margin-bottom: 1rem;
+            color: #333;
+        }
+
+        .quick-stat-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.8rem 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .quick-stat-item:last-child {
+            border-bottom: none;
+        }
+
+        .quick-stat-item .label {
+            color: #666;
+            font-size: 0.9rem;
+        }
+
+        .quick-stat-item .value {
+            font-weight: bold;
+            color: #2c5f2d;
+            font-size: 1.1rem;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 2rem;
+            color: #666;
+        }
+
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #2c5f2d;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 1rem;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @media (max-width: 1024px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+
+            .sidebar {
+                flex-direction: row;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .sidebar {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>
+            <i class="fas fa-tree"></i>
+            Deforestation Tracking System
+        </h1>
+        <div class="subtitle">Real-time satellite monitoring with spatial data structures</div>
+    </div>
+
+    <div class="container">
+        <!-- Statistics Cards -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <h3>Total Incidents</h3>
+                <div class="value" id="stat-total">-</div>
+                <div class="change">Loading...</div>
+            </div>
+            <div class="stat-card critical">
+                <h3>Critical Alerts</h3>
+                <div class="value" id="stat-critical">-</div>
+                <div class="change">Severity 5</div>
+            </div>
+            <div class="stat-card high">
+                <h3>Area Lost</h3>
+                <div class="value" id="stat-area">-</div>
+                <div class="change">Hectares</div>
+            </div>
+            <div class="stat-card medium">
+                <h3>Active Clusters</h3>
+                <div class="value" id="stat-clusters">-</div>
+                <div class="change">Connected regions</div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Map -->
+            <div class="map-container">
+                <div class="map-header">
+                    <h2><i class="fas fa-map-marked-alt"></i> Interactive Map</h2>
+                    <div class="filter-controls">
+                        <button class="filter-btn active" data-severity="all">All</button>
+                        <button class="filter-btn" data-severity="5">Critical</button>
+                        <button class="filter-btn" data-severity="4">High</button>
+                        <button class="filter-btn" data-severity="3">Medium</button>
+                    </div>
+                </div>
+                <div id="map"></div>
+            </div>
+
+            <!-- Sidebar -->
+            <div class="sidebar">
+                <!-- Alerts Panel -->
+                <div class="alerts-panel">
+                    <h2><i class="fas fa-exclamation-triangle"></i> Priority Alerts</h2>
+                    <div id="alerts-list">
+                        <div class="loading">
+                            <div class="spinner"></div>
+                            Loading alerts...
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quick Stats -->
+                <div class="quick-stats">
+                    <h2><i class="fas fa-chart-bar"></i> Quick Stats</h2>
+                    <div class="quick-stat-item">
+                        <span class="label">Last 7 Days</span>
+                        <span class="value" id="stat-week">-</span>
+                    </div>
+                    <div class="quick-stat-item">
+                        <span class="label">Last 30 Days</span>
+                        <span class="value" id="stat-month">-</span>
+                    </div>
+                    <div class="quick-stat-item">
+                        <span class="label">Avg Area/Incident</span>
+                        <span class="value" id="stat-avg">-</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        // Initialize map
+        const map = L.map('map').setView([-3.4653, -62.2159], 6); // Amazon region
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors'
+        }).addTo(map);
+
+        let markers = [];
+        let currentFilter = 'all';
+
+        // Severity colors
+        const severityColors = {
+            5: '#d32f2f',
+            4: '#f57c00',
+            3: '#fbc02d',
+            2: '#7cb342',
+            1: '#81c784'
+        };
+
+        // Load data
+        async function loadData() {
+            try {
+                const response = await fetch('/api/query');
+                const data = await response.json();
+                
+                if (data.incidents) {
+                    displayIncidents(data.incidents);
+                    updateStats(data.incidents);
+                }
+            } catch (error) {
+                console.error('Error loading data:', error);
+            }
+        }
+
+        // Display incidents on map
+        function displayIncidents(incidents) {
+            // Clear existing markers
+            markers.forEach(m => map.removeLayer(m));
+            markers = [];
+
+            incidents.forEach(incident => {
+                const props = incident.properties || {};
+                const severity = props.severity || 1;
+
+                // Filter by severity
+                if (currentFilter !== 'all' && severity !== parseInt(currentFilter)) {
+                    return;
+                }
+
+                const centroid = props.centroid || {};
+                if (!centroid.lat || !centroid.lon) return;
+
+                const marker = L.circleMarker([centroid.lat, centroid.lon], {
+                    radius: Math.sqrt(props.area_hectares || 1) * 2,
+                    fillColor: severityColors[severity],
+                    color: '#fff',
+                    weight: 2,
+                    opacity: 1,
+                    fillOpacity: 0.7
+                }).addTo(map);
+
+                const popupContent = `
+                    <strong>Severity: ${props.severity_label || severity}</strong><br>
+                    Area: ${(props.area_hectares || 0).toFixed(2)} ha<br>
+                    Date: ${props.date_detected || 'Unknown'}<br>
+                    Region: ${props.region || 'Unknown'}
+                `;
+                marker.bindPopup(popupContent);
+                markers.push(marker);
+            });
+        }
+
+        // Update statistics
+        function updateStats(incidents) {
+            const total = incidents.length;
+            const critical = incidents.filter(i => (i.properties?.severity || 0) === 5).length;
+            const totalArea = incidents.reduce((sum, i) => sum + (i.properties?.area_hectares || 0), 0);
+
+            document.getElementById('stat-total').textContent = total;
+            document.getElementById('stat-critical').textContent = critical;
+            document.getElementById('stat-area').textContent = totalArea.toFixed(1);
+            
+            // Calculate recent incidents
+            const now = new Date();
+            const week = incidents.filter(i => {
+                const date = new Date(i.properties?.date_detected);
+                return (now - date) / (1000 * 60 * 60 * 24) <= 7;
+            }).length;
+            
+            const month = incidents.filter(i => {
+                const date = new Date(i.properties?.date_detected);
+                return (now - date) / (1000 * 60 * 60 * 24) <= 30;
+            }).length;
+
+            document.getElementById('stat-week').textContent = week;
+            document.getElementById('stat-month').textContent = month;
+            document.getElementById('stat-avg').textContent = (totalArea / total).toFixed(1) + ' ha';
+        }
+
+        // Load alerts
+        async function loadAlerts() {
+            try {
+                const response = await fetch('/api/alerts?n=10');
+                const data = await response.json();
+                
+                const alertsList = document.getElementById('alerts-list');
+                if (data.alerts && data.alerts.length > 0) {
+                    alertsList.innerHTML = data.alerts.map(alert => {
+                        const props = alert.properties || {};
+                        const severity = props.severity || 1;
+                        const severityClass = severity === 5 ? 'critical' : severity === 4 ? 'high' : 'medium';
+                        const severityLabel = props.severity_label || `Level ${severity}`;
+                        
+                        return `
+                            <div class="alert-item ${severityClass}">
+                                <div class="severity">${severityLabel}</div>
+                                <div class="area">${(props.area_hectares || 0).toFixed(1)} hectares</div>
+                                <div class="location">${props.region || 'Unknown region'}</div>
+                            </div>
+                        `;
+                    }).join('');
+                } else {
+                    alertsList.innerHTML = '<div class="loading">No alerts found</div>';
+                }
+            } catch (error) {
+                console.error('Error loading alerts:', error);
+            }
+        }
+
+        // Filter buttons
+        document.querySelectorAll('.filter-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                currentFilter = this.dataset.severity;
+                loadData();
+            });
+        });
+
+        // Initial load
+        loadData();
+        loadAlerts();
+
+        // Refresh every 30 seconds
+        setInterval(() => {
+            loadData();
+            loadAlerts();
+        }, 30000);
+    </script>
+</body>
+</html>

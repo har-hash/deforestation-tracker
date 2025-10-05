@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analytics - Deforestation Tracker</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f5f5;
+            color: #333;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #2c5f2d 0%, #1a4d1a 100%);
+            color: white;
+            padding: 1rem 2rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header h1 {
+            font-size: 1.8rem;
+        }
+
+        .nav-links a {
+            color: white;
+            text-decoration: none;
+            margin-left: 1.5rem;
+            opacity: 0.9;
+            transition: opacity 0.3s;
+        }
+
+        .nav-links a:hover {
+            opacity: 1;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .page-title {
+            font-size: 2rem;
+            margin-bottom: 1.5rem;
+            color: #2c5f2d;
+        }
+
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .chart-card {
+            background: white;
+            border-radius: 8px;
+            padding: 1.5rem;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .chart-card h2 {
+            font-size: 1.3rem;
+            margin-bottom: 1rem;
+            color: #333;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+        }
+
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-box {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+
+        .stat-box h3 {
+            color: #666;
+            font-size: 0.9rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-box .value {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #2c5f2d;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 3rem;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1><i class="fas fa-chart-line"></i> Analytics Dashboard</h1>
+        <div class="nav-links">
+            <a href="/"><i class="fas fa-home"></i> Home</a>
+            <a href="/alerts.html"><i class="fas fa-bell"></i> Alerts</a>
+        </div>
+    </div>
+
+    <div class="container">
+        <h1 class="page-title">Deforestation Analytics</h1>
+
+        <div class="stats-row" id="summary-stats">
+            <div class="loading">Loading statistics...</div>
+        </div>
+
+        <div class="charts-grid">
+            <div class="chart-card">
+                <h2>Temporal Trend</h2>
+                <div class="chart-container">
+                    <canvas id="temporalChart"></canvas>
+                </div>
+            </div>
+
+            <div class="chart-card">
+                <h2>Severity Distribution</h2>
+                <div class="chart-container">
+                    <canvas id="severityChart"></canvas>
+                </div>
+            </div>
+
+            <div class="chart-card">
+                <h2>Regional Comparison</h2>
+                <div class="chart-container">
+                    <canvas id="regionalChart"></canvas>
+                </div>
+            </div>
+
+            <div class="chart-card">
+                <h2>Area Size Distribution</h2>
+                <div class="chart-container">
+                    <canvas id="areaChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Load analytics data
+        async function loadAnalytics() {
+            try {
+                // For now, use query endpoint and process client-side
+                // In production, create /api/analytics endpoint
+                const response = await fetch('/api/query');
+                const data = await response.json();
+                
+                if (data.incidents) {
+                    displaySummaryStats(data.incidents);
+                    createTemporalChart(data.incidents);
+                    createSeverityChart(data.incidents);
+                    createRegionalChart(data.incidents);
+                    createAreaChart(data.incidents);
+                }
+            } catch (error) {
+                console.error('Error loading analytics:', error);
+            }
+        }
+
+        function displaySummaryStats(incidents) {
+            const total = incidents.length;
+            const totalArea = incidents.reduce((sum, i) => sum + (i.properties?.area_hectares || 0), 0);
+            const avgArea = totalArea / total;
+            const critical = incidents.filter(i => (i.properties?.severity || 0) === 5).length;
+
+            const statsHTML = `
+                <div class="stat-box">
+                    <h3>Total Incidents</h3>
+                    <div class="value">${total}</div>
+                </div>
+                <div class="stat-box">
+                    <h3>Total Area Lost</h3>
+                    <div class="value">${totalArea.toFixed(1)}</div>
+                </div>
+                <div class="stat-box">
+                    <h3>Average Area</h3>
+                    <div class="value">${avgArea.toFixed(1)}</div>
+                </div>
+                <div class="stat-box">
+                    <h3>Critical Incidents</h3>
+                    <div class="value">${critical}</div>
+                </div>
+            `;
+
+            document.getElementById('summary-stats').innerHTML = statsHTML;
+        }
+
+        function createTemporalChart(incidents) {
+            const dates = {};
+            incidents.forEach(i => {
+                const date = i.properties?.date_detected;
+                if (date) {
+                    const month = date.substring(0, 7); // YYYY-MM
+                    dates[month] = (dates[month] || 0) + 1;
+                }
+            });
+
+            const sortedDates = Object.keys(dates).sort();
+            const counts = sortedDates.map(d => dates[d]);
+
+            new Chart(document.getElementById('temporalChart'), {
+                type: 'line',
+                data: {
+                    labels: sortedDates,
+                    datasets: [{
+                        label: 'Incidents per Month',
+                        data: counts,
+                        borderColor: '#2c5f2d',
+                        backgroundColor: 'rgba(44, 95, 45, 0.1)',
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    }
+                }
+            });
+        }
+
+        function createSeverityChart(incidents) {
+            const severities = {1: 0, 2: 0, 3: 0, 4: 0, 5: 0};
+            incidents.forEach(i => {
+                const sev = i.properties?.severity || 1;
+                severities[sev]++;
+            });
+
+            new Chart(document.getElementById('severityChart'), {
+                type: 'doughnut',
+                data: {
+                    labels: ['Low', 'Low-Med', 'Medium', 'High', 'Critical'],
+                    datasets: [{
+                        data: [severities[1], severities[2], severities[3], severities[4], severities[5]],
+                        backgroundColor: ['#81c784', '#7cb342', '#fbc02d', '#f57c00', '#d32f2f']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false
+                }
+            });
+        }
+
+        function createRegionalChart(incidents) {
+            const regions = {};
+            incidents.forEach(i => {
+                const region = i.properties?.region || 'Unknown';
+                regions[region] = (regions[region] || 0) + 1;
+            });
+
+            const sortedRegions = Object.entries(regions).sort((a, b) => b[1] - a[1]).slice(0, 10);
+
+            new Chart(document.getElementById('regionalChart'), {
+                type: 'bar',
+                data: {
+                    labels: sortedRegions.map(r => r[0]),
+                    datasets: [{
+                        label: 'Incidents',
+                        data: sortedRegions.map(r => r[1]),
+                        backgroundColor: '#2c5f2d'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    }
+                }
+            });
+        }
+
+        function createAreaChart(incidents) {
+            const brackets = {
+                'Small (0-5 ha)': 0,
+                'Medium (5-20 ha)': 0,
+                'Large (20-50 ha)': 0,
+                'Very Large (50+ ha)': 0
+            };
+
+            incidents.forEach(i => {
+                const area = i.properties?.area_hectares || 0;
+                if (area < 5) brackets['Small (0-5 ha)']++;
+                else if (area < 20) brackets['Medium (5-20 ha)']++;
+                else if (area < 50) brackets['Large (20-50 ha)']++;
+                else brackets['Very Large (50+ ha)']++;
+            });
+
+            new Chart(document.getElementById('areaChart'), {
+                type: 'pie',
+                data: {
+                    labels: Object.keys(brackets),
+                    datasets: [{
+                        data: Object.values(brackets),
+                        backgroundColor: ['#81c784', '#fbc02d', '#f57c00', '#d32f2f']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false
+                }
+            });
+        }
+
+        // Initial load
+        loadAnalytics();
+    </script>
+</body>
+</html>

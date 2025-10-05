@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Alerts - Deforestation Tracker</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f5f5;
+            color: #333;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #2c5f2d 0%, #1a4d1a 100%);
+            color: white;
+            padding: 1rem 2rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header h1 {
+            font-size: 1.8rem;
+        }
+
+        .nav-links a {
+            color: white;
+            text-decoration: none;
+            margin-left: 1.5rem;
+            opacity: 0.9;
+            transition: opacity 0.3s;
+        }
+
+        .nav-links a:hover {
+            opacity: 1;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .page-title {
+            font-size: 2rem;
+            margin-bottom: 1.5rem;
+            color: #2c5f2d;
+        }
+
+        .filters {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            margin-bottom: 2rem;
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .filter-group label {
+            font-size: 0.85rem;
+            color: #666;
+            font-weight: 500;
+        }
+
+        .filter-group select,
+        .filter-group input {
+            padding: 0.5rem;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 0.9rem;
+        }
+
+        .alert-table {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        thead {
+            background: #f9f9f9;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        th {
+            padding: 1rem;
+            text-align: left;
+            font-weight: 600;
+            color: #333;
+            font-size: 0.9rem;
+        }
+
+        td {
+            padding: 1rem;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        tbody tr:hover {
+            background: #fafafa;
+        }
+
+        .severity-badge {
+            display: inline-block;
+            padding: 0.3rem 0.8rem;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        .severity-critical {
+            background: #ffebee;
+            color: #d32f2f;
+        }
+
+        .severity-high {
+            background: #fff3e0;
+            color: #f57c00;
+        }
+
+        .severity-medium {
+            background: #fffde7;
+            color: #f9a825;
+        }
+
+        .severity-low {
+            background: #f1f8e9;
+            color: #558b2f;
+        }
+
+        .status-badge {
+            padding: 0.3rem 0.8rem;
+            border-radius: 12px;
+            font-size: 0.75rem;
+        }
+
+        .status-active {
+            background: #ffebee;
+            color: #d32f2f;
+        }
+
+        .status-acknowledged {
+            background: #e3f2fd;
+            color: #1976d2;
+        }
+
+        .status-resolved {
+            background: #e8f5e9;
+            color: #388e3c;
+        }
+
+        .action-btn {
+            padding: 0.4rem 0.8rem;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: all 0.3s;
+        }
+
+        .btn-acknowledge {
+            background: #1976d2;
+            color: white;
+        }
+
+        .btn-acknowledge:hover {
+            background: #1565c0;
+        }
+
+        .btn-resolve {
+            background: #388e3c;
+            color: white;
+        }
+
+        .btn-resolve:hover {
+            background: #2e7d32;
+        }
+
+        .btn-dismiss {
+            background: #757575;
+            color: white;
+        }
+
+        .btn-dismiss:hover {
+            background: #616161;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 3rem;
+            color: #666;
+        }
+
+        .stats-summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+
+        .stat-card h3 {
+            color: #666;
+            font-size: 0.85rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-card .value {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #2c5f2d;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1><i class="fas fa-bell"></i> Alert Management</h1>
+        <div class="nav-links">
+            <a href="/"><i class="fas fa-home"></i> Home</a>
+            <a href="/analytics.html"><i class="fas fa-chart-line"></i> Analytics</a>
+        </div>
+    </div>
+
+    <div class="container">
+        <h1 class="page-title">Deforestation Alerts</h1>
+
+        <!-- Statistics Summary -->
+        <div class="stats-summary" id="alert-stats">
+            <div class="loading">Loading statistics...</div>
+        </div>
+
+        <!-- Filters -->
+        <div class="filters">
+            <div class="filter-group">
+                <label>Priority Level</label>
+                <select id="filter-priority">
+                    <option value="all">All Levels</option>
+                    <option value="critical">Critical</option>
+                    <option value="high">High</option>
+                    <option value="medium">Medium</option>
+                    <option value="low">Low</option>
+                </select>
+            </div>
+
+            <div class="filter-group">
+                <label>Status</label>
+                <select id="filter-status">
+                    <option value="all">All Status</option>
+                    <option value="active">Active</option>
+                    <option value="acknowledged">Acknowledged</option>
+                    <option value="resolved">Resolved</option>
+                </select>
+            </div>
+
+            <div class="filter-group">
+                <label>Region</label>
+                <input type="text" id="filter-region" placeholder="Filter by region...">
+            </div>
+
+            <div class="filter-group">
+                <label>Min Area (ha)</label>
+                <input type="number" id="filter-area" placeholder="0" min="0">
+            </div>
+        </div>
+
+        <!-- Alerts Table -->
+        <div class="alert-table">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Priority</th>
+                        <th>Severity</th>
+                        <th>Area (ha)</th>
+                        <th>Region</th>
+                        <th>Date Detected</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="alerts-tbody">
+                    <tr>
+                        <td colspan="7" class="loading">Loading alerts...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        let allAlerts = [];
+
+        // Load alerts
+        async function loadAlerts() {
+            try {
+                const response = await fetch('/api/alerts?n=100');
+                const data = await response.json();
+                
+                if (data.alerts) {
+                    // Add mock status and priority data
+                    allAlerts = data.alerts.map((alert, idx) => ({
+                        ...alert,
+                        status: idx < 5 ? 'active' : idx < 15 ? 'acknowledged' : 'resolved',
+                        priority: calculatePriority(alert)
+                    }));
+                    
+                    displayAlerts(allAlerts);
+                    displayStats(allAlerts);
+                }
+            } catch (error) {
+                console.error('Error loading alerts:', error);
+            }
+        }
+
+        function calculatePriority(alert) {
+            const props = alert.properties || {};
+            const severity = props.severity || 1;
+            const area = props.area_hectares || 0;
+            
+            if (severity === 5 || area > 50) return 'critical';
+            if (severity === 4 || area > 20) return 'high';
+            if (severity === 3 || area > 10) return 'medium';
+            return 'low';
+        }
+
+        function displayStats(alerts) {
+            const active = alerts.filter(a => a.status === 'active').length;
+            const acknowledged = alerts.filter(a => a.status === 'acknowledged').length;
+            const resolved = alerts.filter(a => a.status === 'resolved').length;
+            const critical = alerts.filter(a => a.priority === 'critical').length;
+
+            const statsHTML = `
+                <div class="stat-card">
+                    <h3>Total Alerts</h3>
+                    <div class="value">${alerts.length}</div>
+                </div>
+                <div class="stat-card">
+                    <h3>Active</h3>
+                    <div class="value" style="color: #d32f2f;">${active}</div>
+                </div>
+                <div class="stat-card">
+                    <h3>Critical Priority</h3>
+                    <div class="value" style="color: #f57c00;">${critical}</div>
+                </div>
+                <div class="stat-card">
+                    <h3>Resolved</h3>
+                    <div class="value" style="color: #388e3c;">${resolved}</div>
+                </div>
+            `;
+
+            document.getElementById('alert-stats').innerHTML = statsHTML;
+        }
+
+        function displayAlerts(alerts) {
+            const tbody = document.getElementById('alerts-tbody');
+            
+            if (alerts.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" class="loading">No alerts found</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = alerts.map((alert, idx) => {
+                const props = alert.properties || {};
+                const severity = props.severity || 1;
+                const severityLabel = props.severity_label || `Level ${severity}`;
+                const area = (props.area_hectares || 0).toFixed(2);
+                const region = props.region || 'Unknown';
+                const date = props.date_detected || 'Unknown';
+                
+                const severityClass = severity === 5 ? 'critical' : 
+                                    severity === 4 ? 'high' : 
+                                    severity === 3 ? 'medium' : 'low';
+                
+                const statusClass = alert.status === 'active' ? 'active' :
+                                   alert.status === 'acknowledged' ? 'acknowledged' : 'resolved';
+
+                return `
+                    <tr>
+                        <td>
+                            <span class="severity-badge severity-${alert.priority}">
+                                ${alert.priority.toUpperCase()}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="severity-badge severity-${severityClass}">
+                                ${severityLabel}
+                            </span>
+                        </td>
+                        <td>${area}</td>
+                        <td>${region}</td>
+                        <td>${date}</td>
+                        <td>
+                            <span class="status-badge status-${statusClass}">
+                                ${alert.status}
+                            </span>
+                        </td>
+                        <td>
+                            ${alert.status === 'active' ? `
+                                <button class="action-btn btn-acknowledge" onclick="acknowledgeAlert(${idx})">
+                                    <i class="fas fa-check"></i> Acknowledge
+                                </button>
+                            ` : ''}
+                            ${alert.status === 'acknowledged' ? `
+                                <button class="action-btn btn-resolve" onclick="resolveAlert(${idx})">
+                                    <i class="fas fa-check-double"></i> Resolve
+                                </button>
+                            ` : ''}
+                            ${alert.status === 'active' ? `
+                                <button class="action-btn btn-dismiss" onclick="dismissAlert(${idx})">
+                                    <i class="fas fa-times"></i> Dismiss
+                                </button>
+                            ` : ''}
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function acknowledgeAlert(idx) {
+            allAlerts[idx].status = 'acknowledged';
+            displayAlerts(applyFilters());
+            displayStats(allAlerts);
+        }
+
+        function resolveAlert(idx) {
+            allAlerts[idx].status = 'resolved';
+            displayAlerts(applyFilters());
+            displayStats(allAlerts);
+        }
+
+        function dismissAlert(idx) {
+            allAlerts[idx].status = 'resolved';
+            displayAlerts(applyFilters());
+            displayStats(allAlerts);
+        }
+
+        function applyFilters() {
+            let filtered = allAlerts;
+
+            // Priority filter
+            const priorityFilter = document.getElementById('filter-priority').value;
+            if (priorityFilter !== 'all') {
+                filtered = filtered.filter(a => a.priority === priorityFilter);
+            }
+
+            // Status filter
+            const statusFilter = document.getElementById('filter-status').value;
+            if (statusFilter !== 'all') {
+                filtered = filtered.filter(a => a.status === statusFilter);
+            }
+
+            // Region filter
+            const regionFilter = document.getElementById('filter-region').value.toLowerCase();
+            if (regionFilter) {
+                filtered = filtered.filter(a => 
+                    (a.properties?.region || '').toLowerCase().includes(regionFilter)
+                );
+            }
+
+            // Area filter
+            const areaFilter = parseFloat(document.getElementById('filter-area').value);
+            if (areaFilter > 0) {
+                filtered = filtered.filter(a => 
+                    (a.properties?.area_hectares || 0) >= areaFilter
+                );
+            }
+
+            return filtered;
+        }
+
+        // Add filter listeners
+        document.getElementById('filter-priority').addEventListener('change', () => {
+            displayAlerts(applyFilters());
+        });
+
+        document.getElementById('filter-status').addEventListener('change', () => {
+            displayAlerts(applyFilters());
+        });
+
+        document.getElementById('filter-region').addEventListener('input', () => {
+            displayAlerts(applyFilters());
+        });
+
+        document.getElementById('filter-area').addEventListener('input', () => {
+            displayAlerts(applyFilters());
+        });
+
+        // Initial load
+        loadAlerts();
+    </script>
+</body>
+</html>
